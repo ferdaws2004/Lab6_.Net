@@ -1,0 +1,86 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@using DashboardData.Models
+@using DashboardData.Services
+@inject ISensorService SensorService 
+
+<button class="btn btn-secondary mb-3" @onclick="LoadAll">All Sensors</button>
+<button class="btn btn-danger mb-3" @onclick="LoadCritical">Alerts (> 30.0)</button>
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title">Total Sensors</h5>
+                <h2>@TotalSensors</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Global Average</h5>
+                <h2>@Average.ToString("F1") °C</h2> <!-- F1 = 1 decimal place -->
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h5 class="card-title">Maximum Value</h5>
+                <h2>@Max.ToString("F1") °C</h2>
+            </div>
+        </div>
+    </div>
+</div>
+@if (Sensors == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Sensor</th>
+                <th>Location</th>
+                <th>Current Value</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var sensor in Sensors)
+            {
+                <tr>
+                    <td>@sensor.Name</td>
+                    <!-- Thanks to Include(), Location is not null! -->
+                    <td>@(sensor.Location?.Name ?? "Undefined")</td>
+                    <td>@sensor.Value</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<SensorData>? Sensors;
+    private int TotalSensors;
+    private double Average;
+    private double Max;
+
+    protected override async Task OnInitializedAsync()
+    {
+        TotalSensors = await SensorService.GetTotalCountAsync();
+        Average = await SensorService.GetAverageValueAsync();
+        Max = await SensorService.GetMaxValueAsync();
+        await LoadAll();
+    }
+
+    private async Task LoadAll()
+    {
+        Sensors = await SensorService.GetSensorsAsync();
+    }
+
+    private async Task LoadCritical()
+    {
+        Sensors = await SensorService.GetCriticalSensorsAsync(30.0);
+    }
+}
